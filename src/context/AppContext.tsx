@@ -40,7 +40,7 @@ import {
   isLikelyBinaryBuffer,
 } from '../lib/fileTypes';
 import { isLikelyWrongSseCKey, resolveSseC } from '../lib/ssec';
-import { useAppRoute, type AppRoute } from '../lib/router';
+import { parseHashRoute, routeToHash, useAppRoute, type AppRoute } from '../lib/router';
 
 export interface SseCPromptState {
   title: string;
@@ -175,18 +175,37 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const initialRoute = useMemo(() => parseHashRoute(window.location.hash), []);
   const [store, setStore] = useState<PersistedStore>(() => loadPersistedStore());
   const [masterPassphrase, setMasterPassphrase] = useState<string | null>(null);
   const [runtimeSecrets, setRuntimeSecrets] = useState<Record<string, WorkspaceSecrets>>({});
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(() => {
     const initial = loadPersistedStore();
+    if (
+      initialRoute.name === 'workbench' &&
+      initialRoute.workspaceId &&
+      initial.workspaces.some((w) => w.config.id === initialRoute.workspaceId)
+    ) {
+      return initialRoute.workspaceId;
+    }
     return initial.activeWorkspaceId ?? initial.workspaces[0]?.config.id ?? null;
   });
 
   const [tabs, setTabs] = useState<OpenTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
-  const [activeBucket, setActiveBucket] = useState<string | null>(null);
-  const [activePrefix, setActivePrefix] = useState<string>('');
+  const [activeBucket, setActiveBucket] = useState<string | null>(() =>
+    initialRoute.name === 'workbench' && initialRoute.bucket ? initialRoute.bucket : null,
+  );
+  const [activePrefix, setActivePrefix] = useState<string>(() =>
+    initialRoute.name === 'workbench' && initialRoute.prefix ? initialRoute.prefix : '',
+  );
+  const lastPushedHashRef = useRef<string>(window.location.hash);
+  const pendingDeepFileRef = useRef<{ bucket: string; key: string } | null>(
+    initialRoute.name === 'workbench' && initialRoute.bucket && initialRoute.file
+      ? { bucket: initialRoute.bucket, key: initialRoute.file }
+      : null,
+  );
+  const hasSyncedInitialUrlRef = useRef(false);
   const [selectedNode, setSelectedNode] = useState<TreeNode | null>(null);
   const [transfers, setTransfers] = useState<TransferItem[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -1246,6 +1265,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setInspectorError(null);
     }
   }, [activeTab]);
+
+  // Open deep-linked ?file=... once s3Client is ready
+  useEffect(() => {
+    if (!s3Client || !activeWorkspace || !pendingDeepFileRef.current) return;
+    const target = pendingDeepFileRef.current;
+    pendingDeepFileRef.current = null;
+    void openFileTab(target.bucket, target.key);
+  }, [s3Client, activeWorkspace, openFileTab]);
+
+  // Reflect current workspace / bucket / prefix / active file into the address bar hash
+  useEffect(() => {
+    if (route.name !== 'workbench') return;
+    if (!activeWorkspace) return;
+    // Wait until a deep-linked file has been consumed so we don't wipe ?file= before it opens
+    if (pendingDeepFileRef.current) return;
+
+    const targetHash = routeToHash({
+      name: 'workbench',
+      workspaceId: activeWorkspace.config.id,
+      bucket: activeBucket ?? undefined,
+      prefix: activePrefix || undefined,
+      file: activeTab?.key,
+    });
+
+    if (window.location.hash !== targetHash) {
+      lastPushedHashRef.current = targetHash;
+      if (!hasSyncedInitialUrlRef.current) {
+        hasSyncedInitialUrlRef.current = true;
+        window.history.replaceState(null, '', targetHash);
+      } else {
+        window.history.pushState(null, '', targetHash);
+      }
+    } else {
+      hasSyncedInitialUrlRef.current = true;
+      lastPushedHashRef.current = targetHash;
+    }
+  }, [route.name, activeWorkspace, activeBucket, activePrefix, activeTab?.key]);
+
+  // Handle browser Back/Forward or pasted URL hash changes
+  useEffect(() => {
+    if (route.name !== 'workbench') return;
+    const currentHash = window.location.hash;
+    if (currentHash === lastPushedHashRef.current) return;
+    lastPushedHashRef.current = currentHash;
+
+    if (
+      route.workspaceId &&
+      workspaces.some((w) => w.config.id === route.workspaceId) &&
+      route.workspaceId !== activeWorkspaceId
+    ) {
+      setActiveWorkspaceId(route.workspaceId);
+      setStore((prev) => ({ ...prev, activeWorkspaceId: route.workspaceId }));
+    }
+
+    if (route.bucket !== undefined && route.bucket !== activeBucket) {
+      setActiveBucket(route.bucket);
+    }
+
+    const nextPrefix = route.prefix ?? '';
+    if (nextPrefix !== activePrefix) {
+      setActivePrefix(nextPrefix);
+    }
+
+    if (route.file && route.bucket) {
+      if (s3Client && activeWorkspace) {
+        void openFileTab(route.bucket, route.file);
+      } else {
+        pendingDeepFileRef.current = { bucket: route.bucket, key: route.file };
+      }
+    } else if (route.bucket) {
+      setActiveTabId(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route]);
 
   // Global keyboard shortcuts (Ctrl/Cmd+S)
   useEffect(() => {

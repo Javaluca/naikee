@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export type AppRoute =
-  | { name: 'workbench' }
+  | {
+      name: 'workbench';
+      workspaceId?: string;
+      bucket?: string;
+      prefix?: string;
+      file?: string;
+    }
   | { name: 'workspace-new' }
   | { name: 'workspace-edit'; workspaceId: string }
   | { name: 'workspace-unlock'; workspaceId: string };
 
 export function parseHashRoute(hash: string): AppRoute {
-  const path = hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/';
+  const withoutHash = hash.replace(/^#/, '');
+  const queryIdx = withoutHash.indexOf('?');
+  const rawPath = queryIdx >= 0 ? withoutHash.slice(0, queryIdx) : withoutHash;
+  const rawQuery = queryIdx >= 0 ? withoutHash.slice(queryIdx + 1) : '';
+  const path = rawPath.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(rawQuery);
 
   if (path === '/workspaces/new') {
     return { name: 'workspace-new' };
@@ -23,13 +34,56 @@ export function parseHashRoute(hash: string): AppRoute {
     return { name: 'workspace-unlock', workspaceId: decodeURIComponent(unlockMatch[1]) };
   }
 
-  return { name: 'workbench' };
+  const wbBucketMatch = path.match(/^\/w\/([^/]+)\/b\/([^/]+)$/);
+  if (wbBucketMatch) {
+    return {
+      name: 'workbench',
+      workspaceId: decodeURIComponent(wbBucketMatch[1]),
+      bucket: decodeURIComponent(wbBucketMatch[2]),
+      prefix: params.get('prefix') || '',
+      file: params.get('file') || undefined,
+    };
+  }
+
+  const wbMatch = path.match(/^\/w\/([^/]+)$/);
+  if (wbMatch) {
+    return {
+      name: 'workbench',
+      workspaceId: decodeURIComponent(wbMatch[1]),
+      bucket: params.get('bucket') || undefined,
+      prefix: params.get('prefix') || '',
+      file: params.get('file') || undefined,
+    };
+  }
+
+  return {
+    name: 'workbench',
+    bucket: params.get('bucket') || undefined,
+    prefix: params.get('prefix') || '',
+    file: params.get('file') || undefined,
+  };
 }
 
 export function routeToHash(route: AppRoute): string {
   switch (route.name) {
-    case 'workbench':
-      return '#/';
+    case 'workbench': {
+      const params = new URLSearchParams();
+      if (route.prefix) params.set('prefix', route.prefix);
+      if (route.file) params.set('file', route.file);
+      const qs = params.toString();
+
+      if (route.workspaceId && route.bucket) {
+        const base = `#/w/${encodeURIComponent(route.workspaceId)}/b/${encodeURIComponent(route.bucket)}`;
+        return qs ? `${base}?${qs}` : base;
+      }
+      if (route.workspaceId) {
+        const base = `#/w/${encodeURIComponent(route.workspaceId)}`;
+        return qs ? `${base}?${qs}` : base;
+      }
+      if (route.bucket) params.set('bucket', route.bucket);
+      const rootQs = params.toString();
+      return rootQs ? `#/?${rootQs}` : '#/';
+    }
     case 'workspace-new':
       return '#/workspaces/new';
     case 'workspace-edit':

@@ -33,8 +33,6 @@ export function MetadataInspector() {
   const [signing, setSigning] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  if (!showInspector) return null;
-
   const targetBucket = activeTab?.bucket ?? (selectedNode?.kind === 'file' ? selectedNode.bucket : undefined);
   const targetKey = activeTab?.key ?? (selectedNode?.kind === 'file' ? selectedNode.key : undefined);
   const effectiveSseC = activeTab?.sseCKey ?? activeWorkspace?.secrets?.defaultSseCKey;
@@ -42,6 +40,8 @@ export function MetadataInspector() {
   useEffect(() => {
     setPresignedUrl(null);
   }, [targetBucket, targetKey]);
+
+  if (!showInspector) return null;
 
   const copyText = async (label: string, text: string) => {
     await navigator.clipboard.writeText(text);

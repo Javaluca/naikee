@@ -133,6 +133,7 @@ export function BucketBrowser() {
   const [error, setError] = useState<{ message: string; cors?: boolean } | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedDeepKey, setSelectedDeepKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [deepMode, setDeepMode] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -643,24 +644,44 @@ export function BucketBrowser() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
-              {deepResults.map((item) => (
-                <tr
-                  key={item.key}
-                  onClick={() => void openFileTab(item.bucket, item.key, { knownSize: item.size })}
-                  className="hover:bg-bg-hover/70 cursor-pointer transition-colors"
-                >
-                  <td className="py-2 pl-4 pr-3 font-mono text-[12px] text-text-primary flex items-center gap-2">
-                    {getFileIcon(item.name)}
-                    <span className="truncate">{item.key}</span>
-                  </td>
-                  <td className="py-2 px-3 text-right text-text-muted tabular-nums text-[12px]">
-                    {formatBytes(item.size)}
-                  </td>
-                  <td className="py-2 pl-3 pr-4 text-right text-text-muted tabular-nums text-[12px]">
-                    {formatRelativeTime(item.lastModified)}
-                  </td>
-                </tr>
-              ))}
+              {deepResults.map((item) => {
+                const isSelected = selectedDeepKey === item.key;
+                return (
+                  <tr
+                    key={item.key}
+                    onClick={() => {
+                      setSelectedDeepKey(item.key);
+                      setSelectedNode({
+                        id: `f:${item.bucket}/${item.key}`,
+                        kind: 'file',
+                        name: item.name,
+                        bucket: item.bucket,
+                        key: item.key,
+                        size: item.size,
+                        lastModified: item.lastModified,
+                        etag: item.etag,
+                      });
+                    }}
+                    onDoubleClick={() =>
+                      void openFileTab(item.bucket, item.key, { knownSize: item.size })
+                    }
+                    className={`cursor-pointer select-none transition-colors ${
+                      isSelected ? 'bg-bg-active' : 'hover:bg-bg-hover/70'
+                    }`}
+                  >
+                    <td className="py-2 pl-4 pr-3 font-mono text-[12px] text-text-primary flex items-center gap-2">
+                      {getFileIcon(item.name)}
+                      <span className="truncate">{item.key}</span>
+                    </td>
+                    <td className="py-2 px-3 text-right text-text-muted tabular-nums text-[12px]">
+                      {formatBytes(item.size)}
+                    </td>
+                    <td className="py-2 pl-3 pr-4 text-right text-text-muted tabular-nums text-[12px]">
+                      {formatRelativeTime(item.lastModified)}
+                    </td>
+                  </tr>
+                );
+              })}
               {!scanning && deepResults.length === 0 && (
                 <tr>
                   <td colSpan={3} className="py-16 text-center text-[12px] text-text-muted">
@@ -704,11 +725,18 @@ export function BucketBrowser() {
                 return (
                   <tr
                     key={node.id}
-                    onClick={() => {
+                    onClick={(e) => {
                       setSelectedNode(node);
                       if (node.kind === 'folder') {
                         setActivePrefix(node.key);
+                      } else if (e.ctrlKey || e.metaKey) {
+                        toggleRowSelect(node.id);
                       } else {
+                        setSelectedIds(new Set([node.id]));
+                      }
+                    }}
+                    onDoubleClick={() => {
+                      if (node.kind === 'file') {
                         void openFileTab(node.bucket, node.key, { knownSize: node.size });
                       }
                     }}
@@ -732,7 +760,7 @@ export function BucketBrowser() {
                         void handleDrop(e, node.key);
                       }
                     }}
-                    className={`group cursor-pointer transition-colors ${
+                    className={`group cursor-pointer select-none transition-colors ${
                       isDragTarget
                         ? 'bg-accent/15 outline outline-1 outline-accent'
                         : isSelected

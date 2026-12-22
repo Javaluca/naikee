@@ -42,7 +42,9 @@ export function BucketSidebar() {
           key: cleanPrefix,
         };
         setBuckets([pinnedNode]);
-        selectBucket(pinned, cleanPrefix);
+        if (activeBucket !== pinned) {
+          selectBucket(pinned, cleanPrefix);
+        }
       } else {
         const list = await listBuckets(s3Client);
         setBuckets(list);

@@ -1,6 +1,25 @@
 import { useEffect, useState } from 'react';
-import { FolderOpen, KeyRound, Loader2, X } from 'lucide-react';
+import {
+  Database,
+  FileCode2,
+  FileImage,
+  FileText,
+  KeyRound,
+  Loader2,
+  X,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import type { PreviewCategory } from '../../types/s3';
+
+function tabFileIcon(category: PreviewCategory) {
+  if (category === 'image') {
+    return <FileImage className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.65} />;
+  }
+  if (category === 'code' || category === 'markdown') {
+    return <FileCode2 className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.65} />;
+  }
+  return <FileText className="w-3.5 h-3.5 text-text-muted shrink-0" strokeWidth={1.65} />;
+}
 
 export function EditorTabs() {
   const {
@@ -26,74 +45,89 @@ export function EditorTabs() {
   const browseActive = activeTabId === null;
 
   return (
-    <div className="h-[34px] flex items-end bg-bg-surface border-b border-border-subtle overflow-x-auto shrink-0 select-none">
-      {/* Permanent Browse tab for folders & files */}
+    <div className="h-[36px] flex items-stretch bg-bg-surface border-b border-border-subtle shrink-0 select-none">
+      {/* Pinned Bucket / Browser anchor view — visually distinct from document tabs */}
       <button
         type="button"
         onClick={() => setActiveTabId(null)}
         title={activeBucket ? `Browse ${activeBucket}` : 'Browse bucket'}
-        className={`h-full flex items-center gap-1.5 px-3 border-r border-border-subtle cursor-pointer text-[12px] whitespace-nowrap transition-colors relative ${
+        className={`shrink-0 flex items-center gap-1.5 px-3.5 cursor-pointer text-[12px] whitespace-nowrap transition-colors relative border-r border-border-strong ${
           browseActive
-            ? 'bg-bg-base text-text-primary font-medium'
-            : 'text-text-muted hover:text-text-primary hover:bg-bg-hover/60'
+            ? 'bg-bg-base text-text-primary font-semibold'
+            : 'bg-bg-elevated/70 text-text-secondary hover:text-text-primary hover:bg-bg-hover'
         }`}
       >
         {browseActive && (
-          <span className="absolute -bottom-px left-0 right-0 h-px bg-bg-base" />
+          <>
+            <span className="absolute top-0 left-0 right-0 h-[2px] bg-accent" />
+            <span className="absolute -bottom-px left-0 right-0 h-px bg-bg-base" />
+          </>
         )}
-        <FolderOpen className="w-3.5 h-3.5 shrink-0 text-text-muted" strokeWidth={1.65} />
+        <Database
+          className={`w-3.5 h-3.5 shrink-0 ${browseActive ? 'text-accent' : 'text-text-muted'}`}
+          strokeWidth={1.75}
+        />
         <span className="max-w-[160px] truncate">{activeBucket || 'Browse'}</span>
       </button>
 
-      {tabs.map((tab) => {
-        const active = tab.id === activeTabId;
-        return (
-          <div
-            key={tab.id}
-            onClick={() => setActiveTabId(tab.id)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
-            }}
-            title={`${tab.bucket}/${tab.key}`}
-            className={`group h-full flex items-center gap-1.5 pl-3 pr-2 border-r border-border-subtle cursor-pointer text-[12px] whitespace-nowrap transition-colors relative ${
-              active
-                ? 'bg-bg-base text-text-primary font-medium'
-                : 'text-text-muted hover:text-text-primary hover:bg-bg-hover/60'
-            }`}
-          >
-            {active && (
-              <span className="absolute -bottom-px left-0 right-0 h-px bg-bg-base" />
-            )}
+      {/* Scrollable open file tabs strip */}
+      <div className="flex-1 flex items-end overflow-x-auto min-w-0 pl-1.5 gap-1 pt-1 bg-bg-surface">
+        {tabs.map((tab) => {
+          const active = tab.id === activeTabId;
+          return (
+            <div
+              key={tab.id}
+              onClick={() => setActiveTabId(tab.id)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
+              }}
+              title={`${tab.bucket}/${tab.key}`}
+              className={`group h-full flex items-center gap-1.5 pl-2.5 pr-1.5 rounded-t-md border-t border-x cursor-pointer text-[12px] whitespace-nowrap transition-colors relative ${
+                active
+                  ? 'bg-bg-base border-border-subtle text-text-primary font-medium'
+                  : 'bg-transparent border-transparent text-text-muted hover:text-text-primary hover:bg-bg-hover/65'
+              }`}
+            >
+              {active && (
+                <span className="absolute -bottom-px left-0 right-0 h-px bg-bg-base" />
+              )}
 
-            {tab.loading && <Loader2 className="w-3 h-3 animate-spin text-accent shrink-0" />}
-            {!tab.loading && tab.sseCKey && (
-              <KeyRound className="w-3 h-3 text-text-muted shrink-0" strokeWidth={1.75} />
-            )}
+              {tab.loading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-accent shrink-0" />
+              ) : (
+                tabFileIcon(tab.category)
+              )}
 
-            <span className="max-w-[160px] truncate">{tab.name}</span>
+              {!tab.loading && tab.sseCKey && (
+                <KeyRound className="w-3 h-3 text-text-muted shrink-0" strokeWidth={1.75} />
+              )}
 
-            {tab.dirty ? (
-              <span
-                className="w-1.5 h-1.5 rounded-full bg-warning shrink-0 mx-1"
-                title="Unsaved changes"
-              />
-            ) : (
+              <span className="max-w-[160px] truncate">{tab.name}</span>
+
+              {tab.dirty && (
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-warning shrink-0 ml-0.5"
+                  title="Unsaved changes"
+                />
+              )}
+
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   closeTab(tab.id);
                 }}
-                className="p-0.5 rounded hover:bg-bg-hover text-text-muted hover:text-text-primary opacity-0 group-hover:opacity-100 transition-opacity"
+                className="p-0.5 ml-0.5 rounded text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors"
                 aria-label={`Close ${tab.name}`}
+                title={`Close ${tab.name}`}
               >
                 <X className="w-3 h-3" strokeWidth={1.75} />
               </button>
-            )}
-          </div>
-        );
-      })}
+            </div>
+          );
+        })}
+      </div>
 
       {menu && (
         <div
