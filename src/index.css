@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-base: var(--nk-bg-base);
+  --color-bg-surface: var(--nk-bg-surface);
+  --color-bg-elevated: var(--nk-bg-elevated);
+  --color-bg-hover: var(--nk-bg-hover);
+  --color-bg-active: var(--nk-bg-active);
+  --color-bg-input: var(--nk-bg-input);
+  --color-border-subtle: var(--nk-border-subtle);
+  --color-border-strong: var(--nk-border-strong);
+  --color-text-primary: var(--nk-text-primary);
+  --color-text-secondary: var(--nk-text-secondary);
+  --color-text-muted: var(--nk-text-muted);
+  --color-accent: var(--nk-accent);
+  --color-accent-hover: var(--nk-accent-hover);
+  --color-accent-soft: var(--nk-accent-soft);
+  --color-accent-fg: var(--nk-accent-fg);
+  --color-danger: var(--nk-danger);
+  --color-warning: var(--nk-warning);
+  --color-success: var(--nk-success);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Zed One Light — calm paper canvas, crisp neutral chrome, hairline dividers */
+:root {
+  --nk-bg-base: #fafafa;
+  --nk-bg-surface: #ececef;
+  --nk-bg-elevated: #e3e3e7;
+  --nk-bg-hover: #dfdfe4;
+  --nk-bg-active: #d9e3f5;
+  --nk-bg-input: #ffffff;
+  --nk-border-subtle: #d6d6dc;
+  --nk-border-strong: #c2c2ca;
+  --nk-text-primary: #242529;
+  --nk-text-secondary: #494c54;
+  --nk-text-muted: #6c707a;
+  --nk-accent: #315ec4;
+  --nk-accent-hover: #254ba3;
+  --nk-accent-soft: rgba(49, 94, 196, 0.11);
+  --nk-accent-fg: #ffffff;
+  --nk-danger: #c63935;
+  --nk-warning: #9e6510;
+  --nk-success: #2a7d4a;
+  color-scheme: light;
+}
+
+/* Zed One Dark — understated graphite pairing */
+.dark {
+  --nk-bg-base: #212328;
+  --nk-bg-surface: #18191d;
+  --nk-bg-elevated: #272930;
+  --nk-bg-hover: #2c2f37;
+  --nk-bg-active: #2c3850;
+  --nk-bg-input: #141518;
+  --nk-border-subtle: #2d3038;
+  --nk-border-strong: #3e424d;
+  --nk-text-primary: #d8dae0;
+  --nk-text-secondary: #aeb2bd;
+  --nk-text-muted: #787d8a;
+  --nk-accent: #6894ea;
+  --nk-accent-hover: #83a8ef;
+  --nk-accent-soft: rgba(104, 148, 234, 0.15);
+  --nk-accent-fg: #0e1116;
+  --nk-danger: #e06c75;
+  --nk-warning: #d8a657;
+  --nk-success: #6db37f;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle native-style scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+*:hover {
+  scrollbar-color: var(--nk-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background-color: var(--nk-border-strong);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--nk-text-muted);
+}
+
+/* Physical keycap styling for shortcuts */
+.nk-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  height: 1.35rem;
+  padding: 0 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--nk-text-secondary);
+  background: var(--nk-bg-input);
+  border: 1px solid var(--nk-border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+/* Crisp focus rings */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 1.5px solid var(--nk-accent);
+  outline-offset: -1px;
+}
+
+/* Markdown preview typography — clean paper document style */
+.nk-markdown {
+  color: var(--nk-text-primary);
+  line-height: 1.65;
+  font-size: 14px;
+}
+.nk-markdown h1 { font-size: 1.65rem; font-weight: 600; letter-spacing: -0.02em; margin: 1.2em 0 0.55em; border-bottom: 1px solid var(--nk-border-subtle); padding-bottom: 0.3em; }
+.nk-markdown h2 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.015em; margin: 1.15em 0 0.45em; border-bottom: 1px solid var(--nk-border-subtle); padding-bottom: 0.2em; }
+.nk-markdown h3 { font-size: 1.05rem; font-weight: 600; margin: 1em 0 0.35em; }
+.nk-markdown p { margin: 0.7em 0; }
+.nk-markdown ul, .nk-markdown ol { margin: 0.7em 0; padding-left: 1.4rem; }
+.nk-markdown ul { list-style-type: disc; }
+.nk-markdown ol { list-style-type: decimal; }
+.nk-markdown li { margin: 0.2em 0; }
+.nk-markdown blockquote { border-left: 2px solid var(--nk-border-strong); padding: 0.15em 0.9em; margin: 0.85em 0; color: var(--nk-text-secondary); }
+.nk-markdown code { font-family: var(--font-mono); font-size: 0.86em; background: var(--nk-bg-surface); padding: 0.12em 0.32em; border-radius: 3px; border: 1px solid var(--nk-border-subtle); }
+.nk-markdown pre { background: var(--nk-bg-surface); padding: 0.85rem 1rem; border-radius: 5px; overflow-x: auto; margin: 0.85em 0; border: 1px solid var(--nk-border-subtle); }
+.nk-markdown pre code { background: transparent; padding: 0; border: none; font-size: 12.5px; }
+.nk-markdown a { color: var(--nk-accent); text-decoration: none; }
+.nk-markdown a:hover { text-decoration: underline; }
+.nk-markdown table { width: 100%; border-collapse: collapse; margin: 0.9em 0; font-size: 13px; }
+.nk-markdown th, .nk-markdown td { border: 1px solid var(--nk-border-subtle); padding: 0.45rem 0.7rem; text-align: left; }
+.nk-markdown th { background: var(--nk-bg-surface); font-weight: 600; }
+.nk-markdown hr { border: none; border-top: 1px solid var(--nk-border-subtle); margin: 1.4em 0; }
+.nk-markdown img { max-width: 100%; border-radius: 4px; }
